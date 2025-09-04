@@ -1,5 +1,6 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/db");
+const Order = require("./order");
 
 const Status = sequelize.define(
   "status",
@@ -22,5 +23,8 @@ const Status = sequelize.define(
     timestamps: false,
   }
 );
+
+Order.belongsTo(Status, { foreignKey: "statusId" });
+Status.hasMany(Order, { foreignKey: "statusId" });
 
 module.exports = Status;

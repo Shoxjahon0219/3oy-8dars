@@ -1,4 +1,6 @@
+const { sendErrorResponse } = require("../helpers/send.error.response");
 const Admin = require("../models/admin");
+const bcrypt = require("bcrypt");
 
 const CreateAdmin = async (req, res) => {
   try {
@@ -6,25 +8,32 @@ const CreateAdmin = async (req, res) => {
       full_name,
       user_name,
       password,
+      confirm_password,
       phone_number,
       email,
       tg_link,
-      token,
       is_active,
       describtion,
     } = req.body;
+
     const candidate = await Admin.findOne({ where: { email } });
     if (candidate) {
-      return res.status(403).send({ message: "Email is unique" });
+      return sendErrorResponse({ message: "Email is unique" }, res, 403);
     }
+
+    if (password !== confirm_password) {
+      return sendErrorResponse({ message: "Parollar mos emas" }, res, 400);
+    }
+
+    const hashedPass = await bcrypt.hash(password, 7);
+
     const newAdmin = await Admin.create({
       full_name,
       user_name,
-      password,
+      password: hashedPass,
       phone_number,
       email,
       tg_link,
-      token,
       is_active,
       describtion,
     });
@@ -34,8 +43,7 @@ const CreateAdmin = async (req, res) => {
       data: newAdmin,
     });
   } catch (err) {
-    console.log(err);
-    res.status(500).send({ error: "Admin created error" });
+    return sendErrorResponse(err, res, 500);
   }
 };
 
