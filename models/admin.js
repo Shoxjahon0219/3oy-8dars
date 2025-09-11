@@ -46,6 +46,7 @@ const Admin = sequelize.define(
       type: DataTypes.STRING(255),
       defaultValue: "Yaxshi admin aka",
     },
+    refresh_token: DataTypes.STRING,
   },
   {
     freezeTableName: true,

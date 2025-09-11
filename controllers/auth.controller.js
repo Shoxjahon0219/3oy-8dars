@@ -34,11 +34,12 @@ const login = async (req, res) => {
       email: admin.email,
       is_active: admin.is_active,
       is_creator: admin.is_creator,
+      role: "Admin",
     };
     const tokens = jwtService.generateTokens(payload);
 
     const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 7);
-    admin.token = hashedRefreshToken;
+    admin.refresh_token = hashedRefreshToken;
 
     await admin.save();
     res.cookie("refreshToken", tokens.refreshToken, {
@@ -72,7 +73,7 @@ const logout = async (req, res) => {
     );
 
     const admin = await Admin.findByPk(verifiedRefreshToken.id);
-    admin.refreshToken = null;
+    admin.refresh_token = null;
     await admin.save();
 
     res.clearCookie("refreshToken");
@@ -87,4 +88,56 @@ const logout = async (req, res) => {
   }
 };
 
-module.exports = { login, logout };
+const refreshToken = async (req, res) => {
+  try {
+    const { refreshToken } = req.cookies;
+
+    if (!refreshToken) {
+      return sendErrorResponse(
+        { message: "Cookie refresh token topilmadi" },
+        res,
+        400
+      );
+    }
+
+    const verifiedRefreshToken = await jwtService.verifyRefreshToken(
+      refreshToken
+    );
+
+    const admin = await Admin.findByPk(verifiedRefreshToken.id);
+    console.log(refreshToken, admin.refresh_token);
+
+    const compare = await bcrypt.compare(refreshToken, admin.refresh_token);
+
+    if (!compare) {
+      return sendErrorResponse({ message: "Refresh token notogri" }, res, 400);
+    }
+
+    const payload = {
+      id: admin.id,
+      email: admin.email,
+      is_active: admin.is_active,
+      is_creator: admin.is_creator,
+    };
+    const tokens = jwtService.generateTokens(payload);
+
+    const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 7);
+    admin.refresh_token = hashedRefreshToken;
+
+    await admin.save();
+
+    res.cookie("refreshToken", tokens.refreshToken, {
+      maxAge: config.get("cookie_refresh_token_time"),
+      httpOnly: true,
+    });
+
+    res.status(200).send({
+      message: "Admin token refreshed",
+      accessToken: tokens.accessToken,
+    });
+  } catch (error) {
+    sendErrorResponse(error, res, 500);
+  }
+};
+
+module.exports = { login, logout, refreshToken };

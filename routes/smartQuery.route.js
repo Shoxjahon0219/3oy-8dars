@@ -4,7 +4,7 @@ const {
   Aqilliy_sorov2,
   Aqilliy_sorov3,
   Aqilliy_sorov4,
-} = require("../controllers/smartQuery.conrtoller");
+} = require("../controllers/smartQuery.controller");
 
 const router = Router();
 

@@ -39,7 +39,7 @@ const CreateOrder = async (req, res) => {
 
 const GetAllOrder = async (req, res) => {
   try {
-    const Orders = await Order.findAll({ include: [Client, Currency_type] });
+    const Orders = await Order.findAll();
 
     res.status(200).send({
       message: "Orders find successfuly",
